@@ -8,6 +8,9 @@ export async function GET() {
   try {
     // 1. Ruta absoluta al archivo JSON de credenciales
     // const keyFilePath = path.join(process.cwd(), 'google-credentials.json');
+    if (credentials.private_key) {
+      credentials.private_key = credentials.private_key.replace(/\\n/g, '\n');
+    }
 
     // 2. GoogleAuth lee directamente el JSON desde el disco
     const auth = new google.auth.GoogleAuth({
