@@ -7,7 +7,7 @@ const credentials = JSON.parse(process.env.GOOGLE_CREDENTIALS);
 export async function GET() {
   try {
     // 1. Ruta absoluta al archivo JSON de credenciales
-    const keyFilePath = path.join(process.cwd(), 'google-credentials.json');
+    // const keyFilePath = path.join(process.cwd(), 'google-credentials.json');
 
     // 2. GoogleAuth lee directamente el JSON desde el disco
     const auth = new google.auth.GoogleAuth({
