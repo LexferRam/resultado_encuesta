@@ -19,13 +19,14 @@ export async function GET() {
       credentials.private_key = credentials.private_key.replace(/\\n/g, '\n');
     }
 
-    // 3. Autenticación con Google Forms API
-    const auth = new google.auth.GoogleAuth({
-      credentials, // Pasar el objeto de credenciales directamente
+    // 3. Autenticación directa con JWT para evitar problemas de descubrimiento en Vercel
+    const auth = new google.auth.JWT({
+      email: credentials.client_email,
+      key: credentials.private_key,
       scopes: [
         'https://www.googleapis.com/auth/forms.responses.readonly',
-        'https://www.googleapis.com/auth/forms.body.readonly', // Necesario para leer las preguntas del formulario
-      ],
+        'https://www.googleapis.com/auth/forms.body.readonly',
+      ]
     });
 
     const forms = google.forms({ version: 'v1', auth });
@@ -65,8 +66,10 @@ export async function GET() {
       for (const questionId in questionMap) {
         const title = questionMap[questionId];
         const answer = res.answers?.[questionId];
-        // Extraer el valor de la respuesta. Asume respuestas de texto.
-        const value = answer?.textAnswers?.answers?.[0]?.value || '';
+        // Extraer el valor de la respuesta.
+        // Esto maneja respuestas de texto y de opción múltiple (checkboxes).
+        const textAnswers = answer?.textAnswers?.answers;
+        const value = textAnswers ? textAnswers.map(a => a.value).join(', ') : '';
         responseObj[title] = value;
       }
       return responseObj;
