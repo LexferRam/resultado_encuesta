@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { google } from 'googleapis';
 import path from 'path';
 
+const credentials = JSON.parse(process.env.GOOGLE_CREDENTIALS);
+
 export async function GET() {
   try {
     // 1. Ruta absoluta al archivo JSON de credenciales
@@ -9,7 +11,7 @@ export async function GET() {
 
     // 2. GoogleAuth lee directamente el JSON desde el disco
     const auth = new google.auth.GoogleAuth({
-      keyFile: keyFilePath,
+      keyFile: credentials,
       scopes: ['https://www.googleapis.com/auth/spreadsheets.readonly'],
     });
 
