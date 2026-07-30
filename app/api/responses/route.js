@@ -1,7 +1,5 @@
 import { NextResponse } from 'next/server';
 import { google } from 'googleapis';
-import path from 'path';
-
 
 export async function GET() {
   try {
@@ -21,35 +19,56 @@ export async function GET() {
       credentials.private_key = credentials.private_key.replace(/\\n/g, '\n');
     }
 
-    // 2. GoogleAuth lee directamente el JSON desde el disco
+    // 3. Autenticación con Google Forms API
     const auth = new google.auth.GoogleAuth({
-      keyFile: credentials,
-      scopes: ['https://www.googleapis.com/auth/spreadsheets.readonly'],
+      credentials, // Pasar el objeto de credenciales directamente
+      scopes: [
+        'https://www.googleapis.com/auth/forms.responses.readonly',
+        'https://www.googleapis.com/auth/forms.body.readonly', // Necesario para leer las preguntas del formulario
+      ],
     });
 
-    const sheets = google.sheets({ version: 'v4', auth });
-    const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID;
+    const forms = google.forms({ version: 'v1', auth });
+    const formId = process.env.GOOGLE_FORM_ID;
 
-    // 3. Consultar las respuestas
-    const response = await sheets.spreadsheets.values.get({
-      spreadsheetId,
-      range: 'A1:Z100',
+    if (!formId) {
+      throw new Error('La variable de entorno GOOGLE_FORM_ID no está definida.');
+    }
+
+    // 4. Obtener las preguntas del formulario para mapear IDs a títulos
+    const formMetadata = await forms.forms.get({ formId });
+    const questions = formMetadata.data.items || [];
+    const questionMap = questions.reduce((map, item) => {
+      const questionId = item.questionItem?.question?.questionId;
+      if (questionId) {
+        // Mapea el ID de la pregunta a su título
+        map[questionId] = item.title;
+      }
+      return map;
+    }, {});
+
+    // 5. Consultar las respuestas del formulario
+    const response = await forms.forms.responses.list({
+      formId,
     });
 
-    const rows = response.data.values;
+    const formResponses = response.data.responses;
 
-    if (!rows || rows.length === 0) {
+    if (!formResponses || formResponses.length === 0) {
       return NextResponse.json({ responses: [] });
     }
 
-    const headers = rows[0];
-    const dataRows = rows.slice(1);
-
-    const formattedResponses = dataRows.map((row) => {
+    // 6. Formatear las respuestas para que sean objetos JSON amigables
+    const formattedResponses = formResponses.map((res) => {
       const responseObj = {};
-      headers.forEach((header, index) => {
-        responseObj[header] = row[index] || '';
-      });
+      // Itera sobre las preguntas que obtuvimos para construir el objeto de respuesta
+      for (const questionId in questionMap) {
+        const title = questionMap[questionId];
+        const answer = res.answers?.[questionId];
+        // Extraer el valor de la respuesta. Asume respuestas de texto.
+        const value = answer?.textAnswers?.answers?.[0]?.value || '';
+        responseObj[title] = value;
+      }
       return responseObj;
     });
 
