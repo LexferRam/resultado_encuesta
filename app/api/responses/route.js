@@ -2,12 +2,21 @@ import { NextResponse } from 'next/server';
 import { google } from 'googleapis';
 import path from 'path';
 
-const credentials = JSON.parse(process.env.GOOGLE_CREDENTIALS);
 
 export async function GET() {
   try {
-    // 1. Ruta absoluta al archivo JSON de credenciales
-    // const keyFilePath = path.join(process.cwd(), 'google-credentials.json');
+    const envCredentials = process.env.GOOGLE_CREDENTIALS;
+
+    if (!envCredentials) {
+      throw new Error('La variable de entorno GOOGLE_CREDENTIALS no está definida.');
+    }
+
+    // 1. Parsear el JSON guardado en Vercel
+    const credentials = typeof envCredentials === 'string'
+      ? JSON.parse(envCredentials)
+      : envCredentials;
+
+    // 2. Corregir formato de private_key por si Vercel escapó los \n
     if (credentials.private_key) {
       credentials.private_key = credentials.private_key.replace(/\\n/g, '\n');
     }
