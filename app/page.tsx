@@ -110,6 +110,14 @@ export default function RespuestasPage() {
               item['Email'] ||
               'Sin correo registrado';
 
+             // Obtener el correo de la pregunta "Dirección de correo electrónico" (o fallbacks)
+            const nombre =
+              item['Nombre'] ||
+              item['Nombres'] ||
+              item['Nombre y Apellido'] ||
+              item['Apellido'] ||
+              'Sin Identificación';
+
             // 1. Puntuación original recibida
             const rawRating = parseInt(
               item['Valoración'] || item['Escala de satisfacción'] || item['Calificacion'] || '5',
@@ -135,7 +143,8 @@ export default function RespuestasPage() {
                       key={star}
                       className={`w-6 h-6 fill-current ${
                         star <= rating
-                          ? isHighlighted ? 'text-white' : 'text-[#6200ee]'
+                          //? isHighlighted ? 'text-white' : 'text-[#6200ee]'
+                          ? isHighlighted ? 'text-yellow-400' : 'text-[#6200ee]'
                           : isHighlighted ? 'text-pink-300' : 'text-purple-200'
                       }`}
                       viewBox="0 0 24 24"
@@ -154,15 +163,15 @@ export default function RespuestasPage() {
                   "{comentario}"
                 </p>
 
-                {/* Cliente / Respuesta a "Dirección de correo electrónico" */}
+                {/* Cliente / Respuesta a "Nombre" */}
                 <div className="mt-6 pt-3 border-t border-opacity-20 border-gray-400">
                   <p
                     className={`font-semibold text-sm truncate ${
                       isHighlighted ? 'text-white' : 'text-gray-900'
                     }`}
-                    title={correo}
+                    title={nombre}
                   >
-                    {correo}
+                    {nombre}
                   </p>
                 </div>
               </div>
