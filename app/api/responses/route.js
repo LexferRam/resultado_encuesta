@@ -67,31 +67,35 @@ export async function GET(request) {
         function parseGoogleSheetsDate(dateStr) {
             if (!dateStr) return null;
 
-            // Si ya viene en formato ISO (YYYY-MM-DD), Date lo entiende directo
+            // Si contiene '/' asumimos formato DD/MM/YYYY o D/M/YYYY y lo procesamos manualmente primero
+            // para evitar que new Date() lo confunda con el formato de EE.UU. (MM/DD/YYYY)
+            if (dateStr.includes('/')) {
+                const parts = dateStr.trim().split(' ');
+                const dateParts = parts[0].split('/');
+
+                if (dateParts.length === 3) {
+                    const day = parseInt(dateParts[0], 10);
+                    const month = parseInt(dateParts[1], 10) - 1; // Los meses en JS van de 0 a 11
+                    const year = parseInt(dateParts[2], 10);
+
+                    let hours = 0, minutes = 0, seconds = 0;
+
+                    if (parts[1]) {
+                        const timeParts = parts[1].split(':');
+                        hours = parseInt(timeParts[0] || '0', 10);
+                        minutes = parseInt(timeParts[1] || '0', 10);
+                        seconds = parseInt(timeParts[2] || '0', 10);
+                    }
+
+                    const parsed = new Date(year, month, day, hours, minutes, seconds);
+                    if (!isNaN(parsed.getTime())) return parsed;
+                }
+            }
+
+            // Si no contiene '/' (por ejemplo, formato ISO YYYY-MM-DD) o falló el procesamiento manual,
+            // intentamos usar el constructor de Date directamente.
             let parsed = new Date(dateStr);
             if (!isNaN(parsed.getTime())) return parsed;
-
-            // Manejar el formato común de Google Forms: "DD/MM/YYYY HH:mm:ss" o "D/M/YYYY"
-            const parts = dateStr.trim().split(' ');
-            const dateParts = parts[0].split('/'); // ["31", "07", "2026"]
-
-            if (dateParts.length === 3) {
-                const day = parseInt(dateParts[0], 10);
-                const month = parseInt(dateParts[1], 10) - 1; // Los meses en JS van de 0 a 11
-                const year = parseInt(dateParts[2], 10);
-
-                let hours = 0, minutes = 0, seconds = 0;
-
-                if (parts[1]) {
-                    const timeParts = parts[1].split(':');
-                    hours = parseInt(timeParts[0] || '0', 10);
-                    minutes = parseInt(timeParts[1] || '0', 10);
-                    seconds = parseInt(timeParts[2] || '0', 10);
-                }
-
-                parsed = new Date(year, month, day, hours, minutes, seconds);
-                if (!isNaN(parsed.getTime())) return parsed;
-            }
 
             return null;
         }
